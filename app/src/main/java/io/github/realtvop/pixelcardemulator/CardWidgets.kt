@@ -54,12 +54,21 @@ internal object CardWidgets {
         mainHandler.postDelayed({ requestUpdate(context) }, RowAnimationMillis)
     }
 
-    /** The card last selected in a widget or activated anywhere, else the default card, else the first one. */
+    /**
+     * The active card unless a switch is under way, else the card last selected in a widget or activated anywhere, else
+     * the default card, else the first one.
+     */
     fun loadSelectedCard(context: Context, cards: List<SavedCard>): SavedCard? {
+        val store = CardStore(context)
+        // The saved selection can be missing or stale, such as when the card was activated before an app update.
+        val activeId = if (switching) null else store.loadActiveCardId()
         val preferences = context.getSharedPreferences(WidgetPreferences, Context.MODE_PRIVATE)
         val selectedId = preferences.getString(SelectedCardKey, null)
-        val defaultId = CardStore(context).loadDefaultCardId()
-        return cards.find { it.id == selectedId } ?: cards.find { it.id == defaultId } ?: cards.firstOrNull()
+        val defaultId = store.loadDefaultCardId()
+        return cards.find { it.id == activeId }
+            ?: cards.find { it.id == selectedId }
+            ?: cards.find { it.id == defaultId }
+            ?: cards.firstOrNull()
     }
 
     private fun saveSelectedCardId(context: Context, id: String) {
